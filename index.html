@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cuatro en Línea Galáctico</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap');
+        
+        :root {
+            --color-fondo: #0a0a1a;
+            --color-tablero: #1c1c3a;
+            --color-lineas: #4a4a82;
+            --color-jugador1: #f83131; /* Rojo galáctico */
+            --color-jugador2: #3498db; /* Azul estelar */
+            --color-jugador1-sombra: #ff6666;
+            --color-jugador2-sombra: #66b2ff;
+            --color-texto: #e6e6ff;
+            --sombra-neon-rojo: 0 0 5px var(--color-jugador1-sombra), 0 0 10px var(--color-jugador1-sombra);
+            --sombra-neon-azul: 0 0 5px var(--color-jugador2-sombra), 0 0 10px var(--color-jugador2-sombra);
+        }
+
+        body {
+            font-family: 'Orbitron', sans-serif;
+            background-color: var(--color-fondo);
+            color: var(--color-texto);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            text-align: center;
+            flex-direction: column;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+            background-size: 50px 50px;
+            opacity: 0.1;
+            animation: move-stars 200s linear infinite;
+        }
+
+        @keyframes move-stars {
+            from { background-position: 0 0; }
+            to { background-position: 100% 100%; }
+        }
+
+        .container {
+            background: linear-gradient(145deg, var(--color-tablero), #10102b);
+            border: 2px solid var(--color-lineas);
+            border-radius: 20px;
+            box-shadow: 0 0 30px rgba(52, 152, 219, 0.5), inset 0 0 15px rgba(52, 152, 219, 0.3);
+            padding: 20px;
+            /* CAMBIO: Se ajustó el tamaño máximo del contenedor para que sea más compacto */
+            max-width: 600px;
+            width: 100%;
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 10;
+        }
+
+        h1 {
+            font-size: clamp(1.5rem, 5vw, 2.5rem);
+            margin-top: 0;
+            text-shadow: 0 0 10px var(--color-jugador2-sombra);
+        }
+
+        #estadoJuego {
+            font-size: 1.2rem;
+            height: 30px;
+            line-height: 30px;
+            margin-bottom: 15px;
+            transition: all 0.3s ease-in-out;
+            text-shadow: 0 0 8px var(--color-texto);
+        }
+
+        #tablero {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            grid-template-rows: repeat(6, 1fr);
+            gap: 10px;
+            background-color: var(--color-lineas);
+            border-radius: 10px;
+            padding: 10px;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+            max-width: 100%;
+            aspect-ratio: 7 / 6; /* Mantiene la proporción del tablero */
+        }
+
+        .celda {
+            background-color: var(--color-fondo);
+            border-radius: 50%;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            border: 1px solid var(--color-lineas);
+            transition: transform 0.2s ease-in-out;
+        }
+
+        .celda:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.3);
+        }
+
+        .disco {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            box-sizing: border-box;
+            background-color: transparent;
+            /* La animación de caída comienza desde arriba */
+            transform: translateY(-100vh);
+            transition: transform 0.5s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+            border: 2px solid transparent;
+            box-shadow: 0 0 15px transparent;
+        }
+
+        .disco-rojo {
+            background: linear-gradient(45deg, var(--color-jugador1), #c0392b);
+            border-color: var(--color-jugador1-sombra);
+            box-shadow: var(--sombra-neon-rojo);
+        }
+        
+        .disco-azul {
+            background: linear-gradient(45deg, var(--color-jugador2), #2980b9);
+            border-color: var(--color-jugador2-sombra);
+            box-shadow: var(--sombra-neon-azul);
+        }
+        
+        /* Esta clase activa la transición de caída */
+        .disco.caida-final {
+            transform: translateY(0);
+        }
+
+        .ganador {
+            animation: pulso-ganador 1s infinite alternate;
+        }
+
+        @keyframes pulso-ganador {
+            from { transform: scale(1); opacity: 1; }
+            to { transform: scale(1.1); opacity: 0.8; }
+        }
+
+        .seccion-botones {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            color: var(--color-texto);
+            border: none;
+            border-radius: 10px;
+            padding: 12px 25px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease-in-out;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .btn:hover {
+            background: linear-gradient(135deg, #34495e, #2c3e50);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4), 0 0 15px #3498db;
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+            box-shadow: none;
+            transform: translateY(0);
+        }
+        
+        #mensajeFlotante {
+            position: fixed;
+            top: 20%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: rgba(10, 10, 26, 0.9);
+            border: 2px solid var(--color-lineas);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 0 25px rgba(52, 152, 219, 0.6);
+            z-index: 100;
+            display: none;
+            animation: fade-in 0.5s ease-out;
+            text-align: center;
+        }
+
+        @keyframes fade-in {
+            from { opacity: 0; transform: translate(-50%, -60%); }
+            to { opacity: 1; transform: translate(-50%, -50%); }
+        }
+
+        .mensaje-contenido {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-shadow: 0 0 10px #fff;
+        }
+
+        .mensaje-dato {
+            font-size: 1rem;
+            font-style: italic;
+            opacity: 0.8;
+            margin-top: 10px;
+        }
+        
+        .modal-btn {
+            background-color: var(--color-jugador2);
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: background-color 0.3s ease;
+        }
+        
+        .modal-btn:hover {
+            background-color: #2980b9;
+        }
+        
+        /* Efecto de partículas para el ganador */
+        .ganador-efecto {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.5);
+            transform: scale(0);
+            animation: expand-and-fade 1s forwards;
+            pointer-events: none;
+        }
+
+        @keyframes expand-and-fade {
+            to {
+                transform: scale(2);
+                opacity: 0;
+            }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Cuatro en Línea Galáctico</h1>
+        <div id="estadoJuego">Turno de: Jugador 1</div>
+        <div id="tablero"></div>
+        <div class="seccion-botones">
+            <button id="btnReiniciar" class="btn">Reiniciar Partida</button>
+            <button id="btnSugerencia" class="btn">Consejo del Cerebro de Nave</button>
+        </div>
+    </div>
+
+    <!-- Contenedor para el mensaje flotante de la IA -->
+    <div id="mensajeFlotante">
+        <div id="mensajeContenido" class="mensaje-contenido"></div>
+        <div id="mensajeDato" class="mensaje-dato"></div>
+        <button id="btnCerrarMensaje" class="modal-btn">Entendido</button>
+    </div>
+
+    <script>
+        // Configuración del juego
+        const FILAS = 6;
+        const COLUMNAS = 7;
+        const JUGADOR_1 = 1; // Representa el planeta rojo (neón)
+        const JUGADOR_2 = 2; // Representa el planeta azul (neón)
+        const AI_JUGADOR = JUGADOR_2;
+
+        // Variables del estado del juego
+        let tablero;
+        let jugadorActual;
+        let juegoActivo;
+        let esTurnoHumano;
+
+        // Referencias a elementos del DOM
+        const tableroHTML = document.getElementById('tablero');
+        const estadoJuego = document.getElementById('estadoJuego');
+        const btnReiniciar = document.getElementById('btnReiniciar');
+        const btnSugerencia = document.getElementById('btnSugerencia');
+        const mensajeFlotante = document.getElementById('mensajeFlotante');
+        const mensajeContenido = document.getElementById('mensajeContenido');
+        const mensajeDato = document.getElementById('mensajeDato');
+        const btnCerrarMensaje = document.getElementById('btnCerrarMensaje');
+
+        // Datos curiosos para el generador de contenido de la IA
+        const datosEstelares = [
+            "¿Sabías que un año en Mercurio dura solo 88 días terrestres?",
+            "El Sol es tan masivo que representa el 99.86% de toda la masa del sistema solar.",
+            "La Vía Láctea tiene más de 100 mil millones de estrellas, ¡y podría haber más planetas!",
+            "Plutón es tan pequeño que es más chico que los Estados Unidos continentales.",
+            "El sonido no puede viajar en el espacio, por lo que el universo es completamente silencioso.",
+            "Hay más estrellas en el universo que granos de arena en todas las playas de la Tierra.",
+            "La Nebulosa del Anillo es una de las nebulosas planetarias más conocidas y estudiadas.",
+            "Un día en Venus es más largo que un año en Venus.",
+            "La Estación Espacial Internacional (ISS) orbita la Tierra cada 90 minutos.",
+            "Júpiter es el planeta más grande, ¡y podría caber el resto de los planetas dentro de él!",
+            "Una estrella de neutrones puede girar hasta 600 veces por segundo.",
+            "La gravedad en la Luna es solo un 16.5% de la gravedad de la Tierra."
+        ];
+
+        // --- Funciones del juego ---
+
+        // Función para inicializar el tablero y el estado del juego
+        function inicializarJuego() {
+            tablero = Array.from({ length: FILAS }, () => Array(COLUMNAS).fill(0));
+            jugadorActual = JUGADOR_1;
+            juegoActivo = true;
+            esTurnoHumano = true;
+            renderizarTablero();
+            actualizarEstadoJuego();
+        }
+
+        // Dibuja el tablero en el DOM
+        function renderizarTablero() {
+            tableroHTML.innerHTML = '';
+            for (let i = 0; i < FILAS * COLUMNAS; i++) {
+                const celda = document.createElement('div');
+                celda.classList.add('celda');
+                celda.dataset.index = i;
+                celda.addEventListener('click', manejarClickCelda);
+                tableroHTML.appendChild(celda);
+            }
+        }
+
+        // Maneja el clic de un jugador en una celda del tablero
+        function manejarClickCelda(e) {
+            if (!juegoActivo || !esTurnoHumano) return;
+
+            const index = parseInt(e.target.dataset.index);
+            const columna = index % COLUMNAS;
+            
+            // Encuentra la fila disponible en la columna seleccionada
+            let fila = -1;
+            for (let i = FILAS - 1; i >= 0; i--) {
+                if (tablero[i][columna] === 0) {
+                    fila = i;
+                    break;
+                }
+            }
+
+            if (fila !== -1) {
+                hacerMovimiento(fila, columna);
+            } else {
+                mostrarMensajeFlotante("Columna de lanzamiento llena. ¡Busca otro sector!", "");
+            }
+        }
+        
+        // Ejecuta un movimiento en el tablero
+        function hacerMovimiento(fila, columna) {
+            tablero[fila][columna] = jugadorActual;
+            
+            const index = fila * COLUMNAS + columna;
+            const celda = tableroHTML.children[index];
+            const disco = document.createElement('div');
+            disco.classList.add('disco', jugadorActual === JUGADOR_1 ? 'disco-rojo' : 'disco-azul');
+            
+            // Primero se añade el disco al DOM en su posición inicial (arriba)
+            celda.appendChild(disco);
+            
+            // Y luego, con un pequeño retraso, se le añade la clase 'caida-final'
+            // para activar la animación de transición de CSS.
+            setTimeout(() => {
+                disco.classList.add('caida-final');
+            }, 10);
+            
+            if (verificarGanador(fila, columna)) {
+                finalizarJuego(`¡El Jugador ${jugadorActual} ha creado una constelación ganadora!`, true);
+            } else if (esEmpate()) {
+                finalizarJuego("¡La galaxia está en un punto muerto! Es un empate.", false);
+            } else {
+                cambiarTurno();
+            }
+        }
+        
+        // Verifica si un jugador ha ganado
+        function verificarGanador(fila, columna) {
+            // Se puede optimizar para solo checar desde el último movimiento
+            // Aquí se revisan las 4 direcciones (horizontal, vertical, diagonales)
+            return (
+                verificarDireccion(fila, columna, 0, 1) ||  // Horizontal
+                verificarDireccion(fila, columna, 1, 0) ||  // Vertical
+                verificarDireccion(fila, columna, 1, 1) ||  // Diagonal /
+                verificarDireccion(fila, columna, 1, -1)   // Diagonal \
+            );
+        }
+
+        // Función auxiliar para verificar una dirección
+        function verificarDireccion(filaInicial, columnaInicial, dirF, dirC) {
+            const jugador = tablero[filaInicial][columnaInicial];
+            
+            // Contar la cantidad de fichas en la dirección positiva
+            let contador = 0;
+            let r = filaInicial;
+            let c = columnaInicial;
+            while (r >= 0 && r < FILAS && c >= 0 && c < COLUMNAS && tablero[r][c] === jugador) {
+                contador++;
+                r += dirF;
+                c += dirC;
+            }
+
+            // Contar la cantidad de fichas en la dirección negativa
+            r = filaInicial - dirF;
+            c = columnaInicial - dirC;
+            while (r >= 0 && r < FILAS && c >= 0 && c < COLUMNAS && tablero[r][c] === jugador) {
+                contador++;
+                r -= dirF;
+                c -= dirC;
+            }
+
+            return contador >= 4;
+        }
+
+        // Verifica si el juego ha terminado en empate (tablero lleno)
+        function esEmpate() {
+            return tablero[0].every(celda => celda !== 0);
+        }
+        
+        // Finaliza el juego y muestra un mensaje
+        function finalizarJuego(mensaje, hayGanador) {
+            juegoActivo = false;
+            estadoJuego.textContent = mensaje;
+            
+            if (hayGanador) {
+                estadoJuego.style.textShadow = jugadorActual === JUGADOR_1 ? 'var(--sombra-neon-rojo)' : 'var(--sombra-neon-azul)';
+                crearEfectoParticulas();
+            }
+
+            // Integración de la IA: Genera un dato estelar al final del juego
+            const datoAleatorio = datosEstelares[Math.floor(Math.random() * datosEstelares.length)];
+            mostrarMensajeFlotante(mensaje, datoAleatorio);
+        }
+
+        // Crea un efecto visual para el ganador
+        function crearEfectoParticulas() {
+            const efecto = document.createElement('div');
+            efecto.classList.add('ganador-efecto');
+            document.body.appendChild(efecto);
+            setTimeout(() => efecto.remove(), 1000);
+        }
+
+        // Cambia el turno del jugador y, si es el de la IA, la llama
+        function cambiarTurno() {
+            jugadorActual = (jugadorActual === JUGADOR_1) ? JUGADOR_2 : JUGADOR_1;
+            actualizarEstadoJuego();
+            
+            if (jugadorActual === AI_JUGADOR) {
+                esTurnoHumano = false;
+                // Verificamos si el juego aún está activo antes de que la IA se mueva
+                if (juegoActivo) {
+                    setTimeout(() => {
+                        const columnaIA = obtenerMovimientoIA();
+                        let fila = -1;
+                        for (let i = FILAS - 1; i >= 0; i--) {
+                            if (tablero[i][columnaIA] === 0) {
+                                fila = i;
+                                break;
+                            }
+                        }
+                        if (fila !== -1) {
+                            hacerMovimiento(fila, columnaIA);
+                            esTurnoHumano = true;
+                        }
+                    }, 1000); // Pequeña pausa para simular el "pensamiento" de la IA
+                }
+            }
+        }
+        
+        // Actualiza el texto del estado del juego
+        function actualizarEstadoJuego() {
+            estadoJuego.textContent = `Turno de: Jugador ${jugadorActual}`;
+            if (jugadorActual === JUGADOR_1) {
+                estadoJuego.style.color = 'var(--color-jugador1)';
+                estadoJuego.style.textShadow = 'var(--sombra-neon-rojo)';
+            } else {
+                estadoJuego.style.color = 'var(--color-jugador2)';
+                estadoJuego.style.textShadow = 'var(--sombra-neon-azul)';
+            }
+        }
+
+        // --- Lógica de la IA (Integración #1 y #2) ---
+
+        // Integración de la IA: Oponente inteligente
+        // Algoritmo simple pero efectivo para la IA
+        function obtenerMovimientoIA() {
+            // 1. Prioridad máxima: Ganar la partida
+            for (let c = 0; c < COLUMNAS; c++) {
+                let r = obtenerFilaDisponible(c);
+                if (r !== -1) {
+                    tablero[r][c] = AI_JUGADOR;
+                    if (verificarGanador(r, c)) {
+                        tablero[r][c] = 0; // Deshacer movimiento
+                        return c;
+                    }
+                    tablero[r][c] = 0; // Deshacer movimiento
+                }
+            }
+
+            // 2. Prioridad media: Bloquear al oponente
+            for (let c = 0; c < COLUMNAS; c++) {
+                let r = obtenerFilaDisponible(c);
+                if (r !== -1) {
+                    tablero[r][c] = JUGADOR_1;
+                    if (verificarGanador(r, c)) {
+                        tablero[r][c] = 0; // Deshacer movimiento
+                        return c;
+                    }
+                    tablero[r][c] = 0; // Deshacer movimiento
+                }
+            }
+
+            // 3. Prioridad baja: Estrategia simple (centro primero, luego aleatorio)
+            const centro = Math.floor(COLUMNAS / 2);
+            if (obtenerFilaDisponible(centro) !== -1) {
+                return centro;
+            }
+
+            // 4. Última opción: Movimiento aleatorio
+            let columnaAleatoria;
+            do {
+                columnaAleatoria = Math.floor(Math.random() * COLUMNAS);
+            } while (obtenerFilaDisponible(columnaAleatoria) === -1);
+            return columnaAleatoria;
+        }
+
+        function obtenerFilaDisponible(columna) {
+            for (let i = FILAS - 1; i >= 0; i--) {
+                if (tablero[i][columna] === 0) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        // --- Integración de la IA: Asistente/Consejo (#2) ---
+        btnSugerencia.addEventListener('click', () => {
+            if (!juegoActivo || !esTurnoHumano) return;
+
+            const columnaSugerida = obtenerMovimientoIA();
+            mostrarMensajeFlotante(
+                `¡Comandante! Sugiero lanzar tu planeta en el sector ${columnaSugerida + 1}.`,
+                "El Cerebro de Nave ha analizado las rutas estelares y esta es la más prometedora."
+            );
+        });
+
+        // --- Funciones de la interfaz de usuario ---
+
+        // Muestra un mensaje flotante en la pantalla
+        function mostrarMensajeFlotante(mensaje, dato) {
+            mensajeContenido.textContent = mensaje;
+            mensajeDato.textContent = dato;
+            mensajeFlotante.style.display = 'block';
+        }
+
+        // Oculta el mensaje flotante
+        function cerrarMensajeFlotante() {
+            mensajeFlotante.style.display = 'none';
+        }
+        
+        // Evento para reiniciar el juego
+        btnReiniciar.addEventListener('click', inicializarJuego);
+
+        // Evento para cerrar el mensaje flotante
+        btnCerrarMensaje.addEventListener('click', cerrarMensajeFlotante);
+
+        // Inicia el juego al cargar la página
+        window.onload = inicializarJuego;
+
+    </script>
+</body>
+</html>
